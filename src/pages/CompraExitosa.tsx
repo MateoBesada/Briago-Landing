@@ -1,9 +1,14 @@
 
+import { useEffect } from 'react';
+import { useCart } from '@/context/CartContext';
 import { Link } from 'react-router-dom';
 import { motion, Variants } from 'framer-motion';
 import { Check, ArrowRight, ShoppingBag } from 'lucide-react';
 
 const CompraExitosaPage = () => {
+  const { vaciarCarrito } = useCart();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => vaciarCarrito(), []);
 
   const cardVariants: Variants = {
     hidden: { opacity: 0, y: 50 },
