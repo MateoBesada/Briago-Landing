@@ -1,111 +1,32 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  type ReactNode,
-} from "react";
-import type { Producto } from "../types/Producto";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { buscarPorId } from '@/lib/catalogo';
 
-// ✅ Tipo de ítem del carrito incluyendo precio y modoVenta
-export interface CartItem extends Producto {
-  cantidad: number;
-  precio: number;
-  modoVenta?: "unidad" | "caja";
-}
-
-interface CartContextType {
-  cart: CartItem[];
-  addItem: (item: CartItem) => void;
-  quitarDelCarrito: (id: string, modoVenta?: "unidad" | "caja") => void;
-  cambiarCantidad: (id: string, cantidad: number, modoVenta?: "unidad" | "caja") => void;
-  vaciarCarrito: () => void;
-  toggleSidebar: () => void;
-  isSidebarOpen: boolean;
-}
-
-const CartContext = createContext<CartContextType | undefined>(undefined);
-
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isSidebarOpen, setSidebarOpen] = useState(false);
-
-  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-
-  const addItem = (item: CartItem) => {
-    setCart((prev) => {
-      const existe = prev.find(
-        (p) => p.id === item.id && p.modoVenta === item.modoVenta
-      );
-
-      if (existe) {
-        return prev.map((p) =>
-          p.id === item.id && p.modoVenta === item.modoVenta
-            ? { ...p, cantidad: p.cantidad + item.cantidad }
-            : p
-        );
-      }
-
-      return [...prev, item];
-    });
-
-    setSidebarOpen(true);
-  };
-
-  const quitarDelCarrito = (id: string, modoVenta?: "unidad" | "caja") => {
-    setCart((prev) =>
-      prev.filter((p) => !(p.id === id && p.modoVenta === modoVenta))
-    );
-  };
-
-  const cambiarCantidad = (id: string, cantidad: number, modoVenta?: "unidad" | "caja") => {
-    setCart((prev) =>
-      prev.map((p) =>
-        p.id === id && p.modoVenta === modoVenta
-          ? { ...p, cantidad: Math.max(cantidad, 1) }
-          : p
-      )
-    );
-  };
-
-  const vaciarCarrito = () => setCart([]);
-
-  // ✅ Cargar carrito desde localStorage al inicio
-  useEffect(() => {
-    try {
-      const storedCart = localStorage.getItem("carrito");
-      if (storedCart) {
-        const parsed: CartItem[] = JSON.parse(storedCart);
-        setCart(parsed);
-      }
-    } catch (error) {
-      console.error("Error cargando carrito desde localStorage:", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("carrito", JSON.stringify(cart));
-  }, [cart]);
-
-  return (
-    <CartContext.Provider
-      value={{
-        cart,
-        addItem,
-        quitarDelCarrito,
-        cambiarCantidad,
-        vaciarCarrito,
-        toggleSidebar,
-        isSidebarOpen,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
-  );
+// Solo se guarda id y cantidad: el precio se lee siempre del catálogo actual.
+type Linea = { id: string; cantidad: number };
+const leer = (): Linea[] => {
+  try { return JSON.parse(localStorage.getItem('carrito-v2') ?? '[]'); } catch { return []; }
 };
 
-export const useCart = () => {
-  const context = useContext(CartContext);
-  if (!context) throw new Error("useCart debe usarse dentro de CartProvider");
-  return context;
-};
+function useCarrito() {
+  const [lineas, setLineas] = useState<Linea[]>(leer);
+  useEffect(() => localStorage.setItem('carrito-v2', JSON.stringify(lineas)), [lineas]);
+
+  const cart = useMemo(() => lineas.flatMap(({ id, cantidad }) => {
+    const r = buscarPorId(id);
+    return r && r.op.precio > 0 ? [{ id, cantidad, nombre: r.op.nombre, precio: r.op.precio, imagen: r.op.imagen, slug: r.item.slug }] : [];
+  }), [lineas]);
+  const poner = useCallback((id: string, cantidad: number) =>
+    setLineas((l) => cantidad < 1 ? l.filter((x) => x.id !== id)
+      : l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? { id, cantidad } : x)) : [...l, { id, cantidad }]), []);
+  // Suma sobre el estado más reciente: dos clics seguidos ya no se pisan.
+  const agregar = useCallback((id: string, n = 1) =>
+    setLineas((l) => l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? { id, cantidad: x.cantidad + n } : x)) : [...l, { id, cantidad: n }]), []);
+  const vaciarCarrito = useCallback(() => setLineas([]), []);
+
+  // Mismo objeto mientras no cambie el carrito: los componentes que lo usan no se redibujan de más.
+  return useMemo(() => ({ cart, poner, agregar, vaciarCarrito }), [cart, poner, agregar, vaciarCarrito]);
+}
+
+const Ctx = createContext<ReturnType<typeof useCarrito> | null>(null);
+export const CartProvider = ({ children }: { children: ReactNode }) => <Ctx.Provider value={useCarrito()}>{children}</Ctx.Provider>;
+export const useCart = () => useContext(Ctx)!;

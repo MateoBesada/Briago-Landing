@@ -2,10 +2,10 @@ import { motion } from 'framer-motion';
 import { Lightbulb, ShieldCheck, Palette, MapPin } from 'lucide-react';
 
 // Importamos las imágenes
-import Colores2 from "/img/Otros/Para+qué+sirve+y+qué+función+tiene+cada+componente+en+la+pintura+automotriz+2.png";
-import Colores3 from "/img/Otros/palette-colori-RAL.jpg";
-import IndustrialImage from "/img/Otros/que-es-la-pintura-industrial (1).jpg";
-import ImgLocal from "/img/Otros/FondoBriagoLocal2.png";
+const Colores2 = "/img/web/componentes.webp";
+const Colores3 = "/img/web/ral.webp";
+const IndustrialImage = "/img/web/industrial.webp";
+const ImgLocal = "/img/web/local.webp";
 
 const AboutPage = () => {
   const specializedServices = [

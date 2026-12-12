@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { MapPin, Clock, Mail, Instagram, Send, MessageSquare } from 'lucide-react';
+import { MapPin, Clock, Mail, Send } from 'lucide-react';
+import { Icono } from '@/ui/redes';
 import { motion } from 'framer-motion';
 
 const Contacto = () => {
@@ -110,8 +111,8 @@ const Contacto = () => {
               <h3 className="text-2xl font-bold mb-6 text-[#fff03b]">Canales Directos</h3>
               <div className="space-y-6">
                 <a href="https://wa.me/5491125219626" target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 group">
-                  <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-[#25D366] group-hover:text-white transition-colors">
-                    <MessageSquare size={20} />
+                  <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-white/25 transition-colors">
+                    <Icono red="whatsapp" className="h-5 w-5" />
                   </div>
                   <span className="text-lg font-medium group-hover:text-[#fff03b] transition-colors">+54 9 11 2521-9626</span>
                 </a>
@@ -124,8 +125,8 @@ const Contacto = () => {
                 </a>
 
                 <a href="https://www.instagram.com/briagopinturas" target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 group">
-                  <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-pink-600 group-hover:text-white transition-colors">
-                    <Instagram size={20} />
+                  <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center group-hover:bg-white/25 transition-colors">
+                    <Icono red="instagram" className="h-5 w-5" />
                   </div>
                   <span className="text-lg font-medium group-hover:text-[#fff03b] transition-colors">@briagopinturas</span>
                 </a>
