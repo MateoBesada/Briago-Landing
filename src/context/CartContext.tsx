@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buscarPorId } from '@/lib/catalogo';
 
 // Solo se guarda id y cantidad: el precio se lee siempre del catálogo actual.
@@ -11,20 +11,20 @@ function useCarrito() {
   const [lineas, setLineas] = useState<Linea[]>(leer);
   useEffect(() => localStorage.setItem('carrito-v2', JSON.stringify(lineas)), [lineas]);
 
-  const cart = lineas.flatMap(({ id, cantidad }) => {
+  const cart = useMemo(() => lineas.flatMap(({ id, cantidad }) => {
     const r = buscarPorId(id);
     return r && r.op.precio > 0 ? [{ id, cantidad, nombre: r.op.nombre, precio: r.op.precio, imagen: r.op.imagen, slug: r.item.slug }] : [];
-  });
-  const poner = (id: string, cantidad: number) =>
+  }), [lineas]);
+  const poner = useCallback((id: string, cantidad: number) =>
     setLineas((l) => cantidad < 1 ? l.filter((x) => x.id !== id)
-      : l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? { id, cantidad } : x)) : [...l, { id, cantidad }]);
+      : l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? { id, cantidad } : x)) : [...l, { id, cantidad }]), []);
+  // Suma sobre el estado más reciente: dos clics seguidos ya no se pisan.
+  const agregar = useCallback((id: string, n = 1) =>
+    setLineas((l) => l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? { id, cantidad: x.cantidad + n } : x)) : [...l, { id, cantidad: n }]), []);
+  const vaciarCarrito = useCallback(() => setLineas([]), []);
 
-  return {
-    cart,
-    poner,
-    agregar: (id: string, n = 1) => poner(id, (lineas.find((x) => x.id === id)?.cantidad ?? 0) + n),
-    vaciarCarrito: () => setLineas([]),
-  };
+  // Mismo objeto mientras no cambie el carrito: los componentes que lo usan no se redibujan de más.
+  return useMemo(() => ({ cart, poner, agregar, vaciarCarrito }), [cart, poner, agregar, vaciarCarrito]);
 }
 
 const Ctx = createContext<ReturnType<typeof useCarrito> | null>(null);

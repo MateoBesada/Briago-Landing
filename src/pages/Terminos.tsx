@@ -1,3 +1,4 @@
+import { Banda } from '@/ui/tienda';
 import { useEffect } from "react";
 
 const TerminosYCondiciones = () => {
@@ -6,11 +7,9 @@ useEffect(() => {
 }, []);
 
   return (
-    <div className="bg-white min-h-screen w-full py-12 text-gray-800 leading-relaxed ">
-      <div className="max-w-7xl text-sm mx-auto px-4">
-        <h1 className="text-3xl mx-auto max-w-7xl md:text-4xl font-extrabold text-center mb-10 border-b-4 border-[#fff03b] inline-block pb-2">
-          Términos y Condiciones de Uso
-        </h1>
+    <div className="bg-white min-h-screen w-full pb-12 text-gray-800 leading-relaxed ">
+      <Banda titulo="Términos y condiciones" />
+      <div className="max-w-7xl text-sm mx-auto px-4 pt-10">
 
         <p className="mb-2 ">
           Bienvenido al sitio web de <strong>Briago Pinturas</strong>, perteneciente a{" "}

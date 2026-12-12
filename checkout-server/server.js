@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
@@ -7,8 +8,11 @@ import { Resend } from 'resend';
 
 dotenv.config();
 
+const precios = JSON.parse(readFileSync(new URL('./precios.json', import.meta.url)));
+const limpiar = (v) => String(v ?? '').replace(/[<>&"']/g, '').slice(0, 200);
+
 const app = express();
-app.use(cors());
+app.use(cors({ origin: [process.env.CLIENT_URL || 'https://briagopinturas.com', 'https://www.briagopinturas.com'] }));
 app.use(bodyParser.json());
 
 const pendingOrders = new Map();
@@ -97,19 +101,29 @@ app.post('/api/cotizar', async (req, res) => {
 // ---------------------------------------------------------
 app.post('/create_preference', async (req, res) => {
     try {
-        const { items, payer, external_reference } = req.body;
+        const { items, external_reference } = req.body;
+        const p = req.body.payer ?? {};
+        const payer = {
+            name: limpiar(p.name), surname: limpiar(p.surname), email: limpiar(p.email),
+            phone: { area_code: '54', number: limpiar(p.phone?.number) },
+            identification: { number: limpiar(p.identification?.number) },
+            address: { zip_code: limpiar(p.address?.zip_code), street_name: limpiar(p.address?.street_name) },
+        };
         console.log(`🛒 Nueva preferencia de pago: ${external_reference}`);
 
         if (!items || !items.length) return res.status(400).json({ error: 'Carrito vacío' });
 
-        // Procesamos los items con el precio EXACTO que manda la web
-        const itemsProcesados = items.map(itemFrontend => ({
-            title: itemFrontend.title,
-            unit_price: Number(itemFrontend.unit_price), // Precio original
-            quantity: Number(itemFrontend.quantity),
-            currency_id: 'ARS',
-            picture_url: ''
-        }));
+        // El precio SIEMPRE lo pone el servidor; del navegador solo se aceptan id y cantidad.
+        const itemsProcesados = [];
+        for (const i of items) {
+            const envio = i.id === 'envio';
+            const real = envio ? { title: limpiar(i.title), price: Number(i.unit_price) } : precios[i.id];
+            const quantity = envio ? 1 : Number(i.quantity);
+            if (!real || !(real.price > 0) || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+                return res.status(400).json({ error: 'Producto o cantidad inválidos' });
+            }
+            itemsProcesados.push({ title: real.title, unit_price: real.price, quantity, currency_id: 'ARS' });
+        }
 
         // Guardamos en memoria para el email posterior
         pendingOrders.set(external_reference, { items: itemsProcesados, payer });

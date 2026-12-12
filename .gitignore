@@ -29,3 +29,6 @@ dist-ssr
 *.sln
 *.sw?
 desktop.ini
+
+# TypeScript (archivos generados)
+*.tsbuildinfo
